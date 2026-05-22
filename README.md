@@ -42,7 +42,8 @@
     │   ├── product-brief-template.md
     │   ├── mvp-scope-template.md
     │   ├── tech-architecture-template.md
-    │   └── acceptance-criteria-template.md
+    │   ├── acceptance-criteria-template.md
+    │   └── development-prompt-template.md
     └── examples/
         ├── ielts-reading-app.md
         └── ai-product-copilot.md
@@ -69,10 +70,14 @@ Skill 核心说明文件。
 
 - name 和 description
 - Purpose
+- Invocation Logic
 - When to Use
 - Input Expected
+- Input Triage
 - Step-by-step Workflow
+- Quality Gates
 - Output Format
+- Agentic Workflow Mapping
 - Rules
 - Final Development Prompt Rules
 
@@ -92,6 +97,7 @@ Skill 核心说明文件。
 - `mvp-scope-template.md`：用于收敛 V1、V2 和最小闭环。
 - `tech-architecture-template.md`：用于设计开发前技术架构。
 - `acceptance-criteria-template.md`：用于定义可观察、可测试的验收标准。
+- `development-prompt-template.md`：用于生成可直接交给 Claude Code、Codex、Cursor 执行的开发提示词。
 
 ### examples/
 
@@ -104,17 +110,50 @@ Skill 核心说明文件。
 
 使用 Skill 时，按以下顺序生成结果：
 
-1. Product One-liner
-2. Target User and Scenario
-3. Core Pain Point
-4. Current Alternative Solution
-5. Business Value
-6. MVP Scope
-7. Technical Architecture
-8. Data Structure
-9. Acceptance Criteria
-10. Risk and Blind Spot Check
-11. Development Prompt
+0. Invocation Logic
+1. Input Triage
+2. Product One-liner
+3. Target User and Scenario
+4. Core Pain Point
+5. Current Alternative Solution
+6. Business Value
+7. MVP Scope
+8. Technical Architecture
+9. Data Structure
+10. Acceptance Criteria
+11. Risk and Blind Spot Check
+12. Quality Gates
+13. Development Prompt
+
+## 触发逻辑
+
+当用户输入满足以下任一条件时，应优先使用本 Skill，而不是直接进入代码实现：
+
+- 用户只有一句模糊产品想法。
+- 用户想使用 Codex、Claude Code、Cursor、vibe coding 等方式开发产品，但还没有清晰需求。
+- 用户提到 Web App、AI Agent、SaaS、作品集项目，但没有说明目标用户、使用场景、核心痛点、MVP 范围或验收标准。
+- 用户要求“帮我做页面 / 写代码 / 生成前端”，但需求仍停留在视觉、功能或概念层。
+- 用户想把一个项目拆成后续 Coze Agent 工作流或 Web App 产品。
+
+如果用户已经提供完整 PRD、技术方案和验收标准，可以跳过完整 Skill，只执行 Risk Review 或 Development Prompt Composer。
+
+## 输入分诊
+
+生成正式 Product Brief 前，先判断用户输入质量：
+
+- 已知信息：产品想法、目标用户、使用场景、核心痛点、产品形态、AI 能力需求、数据库需求、技术约束。
+- 缺失信息：目标用户是否过宽、场景是否不具体、痛点是否空泛、MVP 是否缺少边界、AI 或数据库必要性是否不清楚。
+- 默认假设：信息缺失时继续工作，但必须显式标注“默认假设”；方向明显分叉时输出“待确认问题”。
+
+## Quality Gates
+
+每次输出前必须通过以下质量门：
+
+- Gate 1: 用户与场景检查，目标用户不能宽泛，场景必须绑定具体任务。
+- Gate 2: MVP 范围检查，V1 只验证一个核心闭环，不默认加入登录、支付、团队协作、复杂后台、数据库、RAG 或文件上传。
+- Gate 3: AI 必要性检查，必须说明 AI 介入的具体环节、非 AI 替代方式和 mock output 验证可能。
+- Gate 4: 技术复杂度检查，判断 V1 是否真的需要后端、数据库、登录，是否可以用 mock data、local state、静态 JSON 验证。
+- Gate 5: Development Prompt 检查，最终提示词必须包含产品目标、技术栈、页面结构或 Agent 节点、用户流程、功能需求、数据结构、Mock data、验收标准和 V1 暂时不做事项。
 
 ## 固定输出格式
 
@@ -123,22 +162,24 @@ Skill 的最终输出应使用以下结构：
 ```markdown
 # Vibe Coding Product Brief
 
-## 1. 产品一句话定义
-## 2. 目标用户
-## 3. 使用场景
-## 4. 核心痛点
-## 5. 现有替代方案
-## 6. AI 介入价值
-## 7. 业务价值
-## 8. MVP 范围
-## 9. 暂时不做的功能
-## 10. 用户主流程
-## 11. 页面结构
-## 12. 数据结构
-## 13. 技术架构
-## 14. 验收标准
-## 15. 风险与盲点
-## 16. 可交给 AI 编程工具的开发提示词
+## 1. 输入分诊
+## 2. 产品一句话定义
+## 3. 目标用户
+## 4. 使用场景
+## 5. 核心痛点
+## 6. 现有替代方案
+## 7. AI 介入价值
+## 8. 业务价值
+## 9. MVP 范围
+## 10. 暂时不做的功能
+## 11. 用户主流程
+## 12. 页面结构
+## 13. 数据结构
+## 14. 技术架构
+## 15. 验收标准
+## 16. 风险与盲点
+## 17. Quality Gates 检查结果
+## 18. 可交给 AI 编程工具的开发提示词
 ```
 
 ## 如何测试这个 Skill
@@ -184,17 +225,17 @@ Skill 的最终输出应使用以下结构：
 
 这个 Skill 后续可以拆成 Coze Agent 工作流节点：
 
-| 节点 | 作用 | 输出 |
-| --- | --- | --- |
-| Input Collector | 收集用户想法和上下文 | 原始输入、缺失字段 |
-| Assumption Builder | 补全默认假设 | 默认假设、待确认问题 |
-| Product Framer | 生成产品定义 | 一句话、用户、场景、痛点 |
-| Business Analyzer | 分析业务价值 | 旧方案、AI 价值、业务价值 |
-| MVP Scoper | 收敛 V1 范围 | 必做、暂不做、最小闭环 |
-| Architecture Planner | 设计技术架构 | 页面、数据、AI、mock 策略 |
-| Acceptance Designer | 生成验收标准 | 功能、页面、数据、AI 输出验收 |
-| Risk Reviewer | 检查风险盲点 | 风险列表、调整建议 |
-| Prompt Composer | 生成开发提示词 | Development Prompt |
+| 模块 | 类似 Command / Agent | 输入 | 输出 | 质量标准 |
+| --- | --- | --- | --- | --- |
+| Input Collector | /collect-product-input | 用户原始想法 | 已知信息、缺失信息 | 不遗漏关键字段 |
+| Assumption Builder | assumption-agent | 缺失字段 | 默认假设、待确认问题 | 假设必须显式标注 |
+| Product Framer | product-agent | 用户、场景、痛点 | 产品一句话、核心痛点 | 不空泛、不宽泛 |
+| Business Analyzer | business-agent | 产品定义 | 旧方案、业务价值、价值假设 | 能说明为什么值得做 |
+| MVP Scoper | mvp-agent | 产品定义和业务价值 | V1、V2、暂不做、最小闭环 | V1 不变成大平台 |
+| Architecture Planner | tech-agent | MVP Scope | 技术架构、数据结构、mock 策略 | 不过度工程化 |
+| Acceptance Designer | qa-agent | MVP 和架构 | 验收标准 | 可观察、可测试 |
+| Risk Reviewer | risk-agent | 完整草稿 | 风险、盲点、调整建议 | 能指出反证和失败条件 |
+| Prompt Composer | prompt-agent | 所有前置结果 | Development Prompt | 可直接交给 Codex 执行 |
 
 ## 面向未来 Web App
 
@@ -216,7 +257,7 @@ Skill 的最终输出应使用以下结构：
 - 仓库行为约束：`AGENTS.md`
 - Skill 核心说明：`vibe-product-framing/SKILL.md`
 - 三份参考方法论：`references/`
-- 四份可复用模板：`assets/`
+- 五份可复用模板：`assets/`
 - 两个完整案例：`examples/`
 
 待补充：
@@ -224,4 +265,3 @@ Skill 的最终输出应使用以下结构：
 - 文旅 AI Agent 案例：`examples/cultural-tourism-agent.md`
 - 可选 Coze 节点细化文档
 - 可选未来 Web App 页面与数据逻辑文档
-
